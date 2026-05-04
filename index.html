@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Claude Code Tips for 初学者</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #f0f2f5;
+      min-height: 100vh;
+      color: #1a1a2e;
+    }
+
+    /* Header */
+    header {
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+      color: #fff;
+      padding: 40px 16px 32px;
+      text-align: center;
+    }
+
+    header h1 {
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      margin-bottom: 8px;
+    }
+
+    header h1 span { color: #a78bfa; }
+
+    header p {
+      font-size: 13px;
+      color: rgba(255,255,255,0.6);
+      margin-bottom: 24px;
+    }
+
+    /* Nav tabs */
+    .nav {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .nav button {
+      padding: 10px 24px;
+      border: 2px solid rgba(255,255,255,0.2);
+      border-radius: 24px;
+      background: transparent;
+      color: rgba(255,255,255,0.7);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .nav button.active,
+    .nav button:hover {
+      background: #6c63ff;
+      border-color: #6c63ff;
+      color: #fff;
+    }
+
+    /* Main content */
+    .main {
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 28px 16px 60px;
+    }
+
+    /* Search */
+    .search-box {
+      position: relative;
+      margin-bottom: 16px;
+    }
+
+    .search-box input {
+      width: 100%;
+      padding: 12px 16px 12px 40px;
+      border: 2px solid #e0e0e0;
+      border-radius: 10px;
+      font-size: 14px;
+      outline: none;
+      background: #fff;
+      transition: border-color 0.2s;
+    }
+
+    .search-box input:focus { border-color: #6c63ff; }
+
+    .search-icon {
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #aaa;
+      font-size: 16px;
+    }
+
+    /* Category filters */
+    .categories {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+
+    .cat-btn {
+      padding: 6px 14px;
+      border: 2px solid #e0e0e0;
+      border-radius: 20px;
+      background: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      color: #555;
+      transition: all 0.2s;
+    }
+
+    .cat-btn.active {
+      background: #6c63ff;
+      border-color: #6c63ff;
+      color: #fff;
+    }
+
+    /* Tips grid */
+    .tips-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .tip-card {
+      background: #fff;
+      border-radius: 12px;
+      padding: 18px 20px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+      border-left: 4px solid #6c63ff;
+      transition: box-shadow 0.2s;
+    }
+
+    .tip-card:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+
+    .tip-cat {
+      font-size: 11px;
+      font-weight: 700;
+      color: #6c63ff;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 6px;
+    }
+
+    .tip-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #1a1a2e;
+      margin-bottom: 6px;
+      line-height: 1.4;
+    }
+
+    .tip-body {
+      font-size: 13px;
+      color: #666;
+      line-height: 1.7;
+    }
+
+    .tip-code {
+      display: inline-block;
+      background: #f0f0f7;
+      color: #5a52d5;
+      font-family: 'SF Mono', 'Courier New', monospace;
+      font-size: 12px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      margin: 2px 2px;
+    }
+
+    .tip-count {
+      text-align: center;
+      font-size: 13px;
+      color: #aaa;
+      margin-bottom: 12px;
+    }
+
+    /* Category colors */
+    .tip-card[data-cat="基本操作"] { border-left-color: #6c63ff; }
+    .tip-card[data-cat="スラッシュコマンド"] { border-left-color: #f39c12; }
+    .tip-card[data-cat="ショートカット"] { border-left-color: #27ae60; }
+    .tip-card[data-cat="便利な使い方"] { border-left-color: #e74c3c; }
+    .tip-card[data-cat="よくあるミス"] { border-left-color: #3498db; }
+
+    .tip-cat[data-cat="基本操作"] { color: #6c63ff; }
+    .tip-cat[data-cat="スラッシュコマンド"] { color: #f39c12; }
+    .tip-cat[data-cat="ショートカット"] { color: #27ae60; }
+    .tip-cat[data-cat="便利な使い方"] { color: #e74c3c; }
+    .tip-cat[data-cat="よくあるミス"] { color: #3498db; }
+
+    .empty {
+      text-align: center;
+      color: #bbb;
+      font-size: 14px;
+      padding: 60px 0;
+    }
+
+    /* Request section */
+    .request-section { display: none; }
+    .request-section.active { display: block; }
+    .tips-section { display: block; }
+    .tips-section.hidden { display: none; }
+
+    .request-intro {
+      background: #fff;
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 16px;
+      font-size: 14px;
+      color: #555;
+      line-height: 1.7;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+    }
+
+    .request-form {
+      background: #fff;
+      border-radius: 12px;
+      padding: 24px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+    }
+
+    .request-form label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: #555;
+      margin-bottom: 8px;
+    }
+
+    .request-form textarea {
+      width: 100%;
+      padding: 12px 14px;
+      border: 2px solid #e0e0e0;
+      border-radius: 8px;
+      font-size: 14px;
+      font-family: inherit;
+      outline: none;
+      resize: vertical;
+      min-height: 120px;
+      transition: border-color 0.2s;
+    }
+
+    .request-form textarea:focus { border-color: #6c63ff; }
+
+    .submit-btn {
+      display: block;
+      width: 100%;
+      margin-top: 12px;
+      padding: 13px;
+      background: #6c63ff;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .submit-btn:hover { background: #5a52d5; }
+    .submit-btn:disabled { background: #aaa; cursor: not-allowed; }
+
+    .request-list { margin-top: 24px; }
+
+    .request-list h3 {
+      font-size: 14px;
+      font-weight: 700;
+      color: #888;
+      margin-bottom: 12px;
+    }
+
+    .req-card {
+      background: #f8f8ff;
+      border-radius: 8px;
+      padding: 12px 16px;
+      margin-bottom: 8px;
+      font-size: 13px;
+      color: #444;
+      border: 1px solid #ece9ff;
+      line-height: 1.6;
+    }
+
+    .req-date {
+      font-size: 11px;
+      color: #bbb;
+      margin-top: 4px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #333;
+      color: #fff;
+      padding: 10px 20px;
+      border-radius: 8px;
+      font-size: 13px;
+      opacity: 0;
+      transition: opacity 0.3s;
+      pointer-events: none;
+      z-index: 999;
+    }
+    .toast.show { opacity: 1; }
+
+    .version {
+      text-align: center;
+      font-size: 11px;
+      color: rgba(255,255,255,0.3);
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Claude Code <span>Tips</span></h1>
+  <p>初学者のための ClaudeCode 活用ガイド（日本語）</p>
+  <div class="nav">
+    <button class="active" onclick="showSection('tips')">Tips 一覧</button>
+    <button onclick="showSection('request')">リクエスト</button>
+  </div>
+  <p class="version">v1.0.0</p>
+</header>
+
+<div class="main">
+
+  <!-- Tips section -->
+  <div class="tips-section" id="tips-section">
+    <div class="search-box">
+      <span class="search-icon">🔍</span>
+      <input type="text" id="search-input" placeholder="キーワードで検索..." oninput="filterTips()">
+    </div>
+
+    <div class="categories" id="categories"></div>
+    <p class="tip-count" id="tip-count"></p>
+    <div class="tips-grid" id="tips-grid"></div>
+  </div>
+
+  <!-- Request section -->
+  <div class="request-section" id="request-section">
+    <div class="request-intro">
+      知りたいTipsや「こんな使い方が知りたい」というリクエストを送ってください。<br>
+      いただいたリクエストを参考にTipsを追加していきます。
+    </div>
+
+    <div class="request-form">
+      <label>リクエスト内容</label>
+      <textarea id="req-input" placeholder="例：ファイルをまとめて修正する方法が知りたい"></textarea>
+      <button class="submit-btn" id="submit-btn" onclick="submitRequest()">送信する</button>
+    </div>
+
+    <div class="request-list">
+      <h3>最近のリクエスト</h3>
+      <div id="req-list"><p class="empty">リクエストはまだありません</p></div>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const SUPABASE_URL = 'https://tleexykarkkkklsgpihy.supabase.co';
+  const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRsZWV4eWthcmtra2tsc2dwaWh5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc4NTE3OTUsImV4cCI6MjA5MzQyNzc5NX0.SjFgki89K-r5B8IZUJBNFs1HBZIQDE1MB8yscIIarsA';
+  const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  const TIPS = [
+    // 基本操作
+    {
+      cat: '基本操作',
+      title: '自然な日本語でそのまま指示できる',
+      body: 'コマンドを覚える必要はありません。「このファイルを読んで内容を教えて」「バグを直して」のように、話しかけるように指示するだけでOKです。'
+    },
+    {
+      cat: '基本操作',
+      title: '複数ファイルをまとめて修正できる',
+      body: '「A.js と B.js を修正して」のように複数ファイルを同時に指示できます。関連するファイルをまとめて依頼すると効率的です。'
+    },
+    {
+      cat: '基本操作',
+      title: 'エラーはそのまま貼り付けるだけ',
+      body: 'エラーメッセージをそのままコピーして貼り付けるだけで、原因を調査して修正案を提示してくれます。説明しなくて大丈夫です。'
+    },
+    {
+      cat: '基本操作',
+      title: '画像を貼り付けてデザインの参考にできる',
+      body: 'スクリーンショットやデザイン画像を貼り付けると、その内容を読み取って参考にしながら実装してくれます。'
+    },
+    {
+      cat: '基本操作',
+      title: 'CLAUDE.md でプロジェクトのルールを共有する',
+      body: 'プロジェクトのルート（またはホームディレクトリ）に CLAUDE.md を置くと、毎回説明しなくてもプロジェクトの方針やルールを覚えてくれます。'
+    },
+    {
+      cat: '基本操作',
+      title: '「！」でターミナルコマンドを直接実行できる',
+      body: 'プロンプト入力欄に <span class="tip-code">! ls</span> のように「！」を先頭につけると、Claude経由でなく自分のシェルでコマンドを直接実行できます。'
+    },
+    // スラッシュコマンド
+    {
+      cat: 'スラッシュコマンド',
+      title: '/clear — 会話をリセットする',
+      body: '会話が長くなって精度が落ちてきたと感じたら <span class="tip-code">/clear</span> でリセット。新しい話題を始めるときにも使いましょう。'
+    },
+    {
+      cat: 'スラッシュコマンド',
+      title: '/compact — 会話を圧縮して続ける',
+      body: '会話は続けたいけどコンテキストが重くなってきた時は <span class="tip-code">/compact</span> で圧縮。会話の流れを維持しながら軽くなります。'
+    },
+    {
+      cat: 'スラッシュコマンド',
+      title: '/usage — 使用量を確認する',
+      body: '<span class="tip-code">/usage</span> で今日のクレジット使用状況を確認できます。使いすぎていないか定期的にチェックしましょう。'
+    },
+    {
+      cat: 'スラッシュコマンド',
+      title: '/memory — 記憶している内容を確認する',
+      body: '<span class="tip-code">/memory</span> でClaudeが記憶している情報（ユーザー情報・フィードバック・プロジェクト情報）を確認・管理できます。'
+    },
+    {
+      cat: 'スラッシュコマンド',
+      title: '/init — CLAUDE.md を自動生成する',
+      body: 'プロジェクトフォルダで <span class="tip-code">/init</span> を実行するとコードを解析して CLAUDE.md を自動生成してくれます。新プロジェクト開始時に便利です。'
+    },
+    {
+      cat: 'スラッシュコマンド',
+      title: '/review — コードレビューをしてもらう',
+      body: '<span class="tip-code">/review</span> で現在のブランチの変更内容をレビューしてくれます。コミット前のチェックに活用しましょう。'
+    },
+    {
+      cat: 'スラッシュコマンド',
+      title: '/help — 使い方を確認する',
+      body: 'コマンドや機能がわからなくなったら <span class="tip-code">/help</span> でいつでも確認できます。'
+    },
+    // ショートカット
+    {
+      cat: 'ショートカット',
+      title: 'Esc キー — 処理を中断する',
+      body: 'Claudeが処理中に「あ、違う」と思ったら <span class="tip-code">Esc</span> キーで即座にキャンセルできます。長い処理でも止められます。'
+    },
+    {
+      cat: 'ショートカット',
+      title: '↑ キー — 前のメッセージを呼び出す',
+      body: '入力欄で <span class="tip-code">↑</span> キーを押すと前に送ったメッセージを呼び出せます。同じような指示を繰り返すときに便利です。'
+    },
+    {
+      cat: 'ショートカット',
+      title: 'Shift + Tab — 自動承認モードの切り替え',
+      body: '<span class="tip-code">Shift + Tab</span> でツール実行の確認をスキップする自動承認モードに切り替えられます。信頼できる作業中は効率が上がります。'
+    },
+    {
+      cat: 'ショートカット',
+      title: 'Ctrl + C — 強制終了する',
+      body: 'どうにもならなくなったら <span class="tip-code">Ctrl + C</span> で強制終了できます。フリーズした際の最後の手段です。'
+    },
+    // 便利な使い方
+    {
+      cat: '便利な使い方',
+      title: '大まかな要件だけ伝えてたたき台を作ってもらう',
+      body: '最初から細かい仕様を決めなくてOK。「〇〇のようなアプリを作って」と大まかに伝えると動くコードのたたき台を作ってくれます。その後に修正する方が早いです。'
+    },
+    {
+      cat: '便利な使い方',
+      title: '「確認してから進めて」と指示する',
+      body: '大きな変更をする前に「実行前に確認して」と添えておくと、勝手に進まず内容を説明してから承認を求めてくれます。意図しない変更を防げます。'
+    },
+    {
+      cat: '便利な使い方',
+      title: 'git と組み合わせてこまめに保存する',
+      body: 'うまく動いたタイミングでこまめに <span class="tip-code">git commit</span> しておきましょう。Claudeに「コミットして」と頼むこともできます。'
+    },
+    {
+      cat: '便利な使い方',
+      title: '「〜みたいにして」と既存のコードを参考にさせる',
+      body: '「todo-app と同じスタイルで作って」のように既存のコードを参考として伝えると、一貫したデザインや構造で実装してくれます。'
+    },
+    {
+      cat: '便利な使い方',
+      title: 'メモリ機能で好みや情報を覚えさせる',
+      body: '「〇〇を覚えておいて」と伝えるとメモリに保存され、次の会話でも引き継がれます。よく使うルールや好みを登録しておくと快適になります。'
+    },
+    // よくあるミス
+    {
+      cat: 'よくあるミス',
+      title: 'コンテキストが長すぎると精度が落ちる',
+      body: '同じ会話を長く続けると精度が低下します。話題が変わったタイミングで <span class="tip-code">/clear</span> や <span class="tip-code">/compact</span> を使う習慣をつけましょう。'
+    },
+    {
+      cat: 'よくあるミス',
+      title: '一度にたくさん頼みすぎない',
+      body: '「〇〇して、△△して、□□も直して」と一度に多くを頼むと混乱することがあります。一つずつ確認しながら進める方が確実で品質も上がります。'
+    },
+    {
+      cat: 'よくあるミス',
+      title: '許可プロンプトはよく読む',
+      body: 'ツール実行の許可を求められたら内容をよく確認しましょう。特にファイル削除や外部サービスへのアクセスは要注意です。'
+    },
+    {
+      cat: 'よくあるミス',
+      title: '「できました」を鵜呑みにしない',
+      body: 'Claudeが「完成しました」と言っても、実際に動作確認するまで安心しないようにしましょう。「動作確認して」と一言添えると確認まで行ってくれます。'
+    },
+  ];
+
+  const CATS = ['すべて', ...new Set(TIPS.map(t => t.cat))];
+  let activeCat = 'すべて';
+  let searchQuery = '';
+
+  function escHtml(str) {
+    return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  function renderCategories() {
+    const el = document.getElementById('categories');
+    el.innerHTML = CATS.map(c => `
+      <button class="cat-btn ${c === activeCat ? 'active' : ''}" onclick="setCategory('${c}')">${c}</button>
+    `).join('');
+  }
+
+  function setCategory(cat) {
+    activeCat = cat;
+    renderCategories();
+    filterTips();
+  }
+
+  function filterTips() {
+    searchQuery = document.getElementById('search-input').value.trim().toLowerCase();
+    const filtered = TIPS.filter(t => {
+      const matchCat = activeCat === 'すべて' || t.cat === activeCat;
+      const matchSearch = !searchQuery ||
+        t.title.toLowerCase().includes(searchQuery) ||
+        t.body.toLowerCase().includes(searchQuery) ||
+        t.cat.toLowerCase().includes(searchQuery);
+      return matchCat && matchSearch;
+    });
+
+    const grid = document.getElementById('tips-grid');
+    const count = document.getElementById('tip-count');
+
+    count.textContent = `${filtered.length} 件`;
+
+    if (filtered.length === 0) {
+      grid.innerHTML = '<p class="empty">該当するTipsが見つかりません</p>';
+      return;
+    }
+
+    grid.innerHTML = filtered.map(t => `
+      <div class="tip-card" data-cat="${escHtml(t.cat)}">
+        <div class="tip-cat" data-cat="${escHtml(t.cat)}">${escHtml(t.cat)}</div>
+        <div class="tip-title">${escHtml(t.title)}</div>
+        <div class="tip-body">${t.body}</div>
+      </div>
+    `).join('');
+  }
+
+  function showSection(name) {
+    const tipsSection = document.getElementById('tips-section');
+    const reqSection = document.getElementById('request-section');
+    const btns = document.querySelectorAll('.nav button');
+
+    if (name === 'tips') {
+      tipsSection.classList.remove('hidden');
+      reqSection.classList.remove('active');
+      btns[0].classList.add('active');
+      btns[1].classList.remove('active');
+    } else {
+      tipsSection.classList.add('hidden');
+      reqSection.classList.add('active');
+      btns[0].classList.remove('active');
+      btns[1].classList.add('active');
+      loadRequests();
+    }
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2500);
+  }
+
+  async function submitRequest() {
+    const input = document.getElementById('req-input');
+    const content = input.value.trim();
+    if (!content) { input.focus(); return; }
+
+    const btn = document.getElementById('submit-btn');
+    btn.disabled = true;
+    btn.textContent = '送信中…';
+
+    const { error } = await db.from('tips_requests').insert({ content });
+
+    btn.disabled = false;
+    btn.textContent = '送信する';
+
+    if (error) { showToast('送信に失敗しました'); return; }
+
+    input.value = '';
+    showToast('リクエストを送信しました！ありがとうございます');
+    await loadRequests();
+  }
+
+  async function loadRequests() {
+    const { data, error } = await db
+      .from('tips_requests')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .limit(10);
+
+    const el = document.getElementById('req-list');
+    if (error || !data || data.length === 0) {
+      el.innerHTML = '<p class="empty">リクエストはまだありません</p>';
+      return;
+    }
+
+    el.innerHTML = data.map(r => {
+      const date = new Date(r.created_at).toLocaleDateString('ja-JP');
+      return `
+        <div class="req-card">
+          ${escHtml(r.content)}
+          <div class="req-date">${date}</div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  renderCategories();
+  filterTips();
+</script>
+</body>
+</html>
